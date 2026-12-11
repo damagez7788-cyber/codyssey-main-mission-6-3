@@ -1,0 +1,8 @@
+test_auth_ownership_crud_and_persistence (test_http.HttpTests.test_auth_ownership_crud_and_persistence) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 28.975s
+
+OK
+
+Exit code: 0
