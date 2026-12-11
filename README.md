@@ -65,3 +65,27 @@ python -c "import sqlite3; d=sqlite3.connect('data.sqlite3'); print(d.execute('S
 학습 질문: 인증과 소유권 검사는 왜 둘 다 필요한가? 1:N 관계의 FK는 어디에 두는가? 서버측 세션과 JWT의 차이는? 작업 완료를 화면뿐 아니라 DB에서 확인하는 이유는?
 
 외부 배포와 코디세이 공식 평가 요청은 별도 단계입니다.
+
+## 로그인 안내, 상태 변경과 API 확장 설계
+
+보호된 화면에서 세션이 없거나 만료되면 auth/security.py의 current_user가 401을 발생시키고, app/main.py 핸들러가 /login?required=1로 303을 보냅니다. 로그인 화면은 이유를 표시하고 로그인 성공 후 /projects로 이동합니다. 원래 요청 주소나 인증정보는 로그인 URL에 넣지 않습니다. 다른 사용자 소유 데이터는 권한 실패 응답을 유지하고 회원 정보나 원문 토큰을 로그에 기록하지 않습니다. 추후 관리자 진단이 필요하면 상태 코드·시각·요청 ID 정도만 보존합니다.
+
+현재 상태 변경 예는 현장 설치 준비의 “진행 중” 작업을 “완료”로 전환하는 경우입니다. 목록·상세의 상태가 바뀌고 아직 처리할 일과 끝난 일을 분리할 수 있습니다. 청구 전표 발급·다른 작업 상태·담당자 배정까지 자동으로 바꾸지 않습니다. 라우터에서 current_user 및 CSRF를 검사하고 services/work.py의 complete_task가 소유 여부와 업무 상태를 확인한 뒤 repositories/work.py의 save에서 한 번 커밋합니다. 충돌 제어가 필요한 공동 편집으로 확장하면 수정 버전을 추가해 다른 요청의 변경을 덮어쓰기 전에 감지하고 409와 재조회 절차를 제공합니다. 삭제 복원이 요구될 때는 deleted_at 및 기본 조회 필터, 복원 권한, 감사 기록을 함께 넣습니다.
+
+| 직렬화 대상 | DTO 정책 |
+| --- | --- |
+| Project | id·title 공개. 기본 목록에서 모든 tasks를 펼치지 않고 작업 목록 경로를 사용 |
+| Task | id·project_id·title·content·status·created_at만 명시 |
+| User | 본인 표시용 id·username 수준만 반환. 비밀번호 해시, 세션 키/해시, 내부 관계 객체는 제외 |
+| 관계 | 사용자→프로젝트 및 프로젝트→작업은 1:N. 부모 한 건에 자식 여러 건을 따로 조회할 수 있어 쓰기 중복을 줄이고, 큰 목록은 페이지·FK 인덱스와 selectinload를 검토 |
+
+역할을 추가한다면 models.py와 DB 이관에 초기 기본 역할을 넣고, auth/security.py에서 인증된 사용자 정보를 가져옵니다. services/work.py의 require_project/require_task에 권한 판단을 모으며 라우터와 템플릿 버튼도 함께 수정합니다. UI 숨김과 서버 검사 둘 다 필요합니다. 테스트는 역할별 읽기·수정·삭제 허용과 거부를 확인합니다. Depends는 경로마다 필요한 인증 정책이 보이며 미들웨어는 공통 준비가 간단하지만 공개·보호 경로 예외가 복잡해질 수 있습니다.
+
+| 방식 | 장점 | 전환 시 확인 |
+| --- | --- | --- |
+| 현재 서버 세션 | DB에 저장한 토큰 해시를 확인하고 로그아웃 때 즉시 폐기 | 로컬 HTTP에서 SESSION_SECURE 미설정, 실제 HTTPS에서 1. 쿠키 HttpOnly·SameSite와 POST CSRF 검사 유지 |
+| 짧은 JWT 액세스 토큰 | 서버 간 검증 가능, 매 요청 DB 세션 조회 감소 가능 | 만료·대상 검증, 노출 시 만료까지의 위험, 갱신과 회수 정책 필요 |
+
+REST로 전환하는 예시는 짧은 액세스 토큰을 메모리에 두고, 갱신 토큰을 HTTPS 전용 HttpOnly 쿠키로 제한해 회전·재사용 감지·로그아웃 폐기를 적용하는 것입니다. 동일 출처에서는 CORS가 필요 없고 분리 출처에서는 허용 출처를 명시합니다. 쿠키를 교차 출처에서 보내려면 자격 증명·SameSite·Secure 정책을 검토하며 자격 증명과 와일드카드 출처를 함께 사용하지 않습니다. 쿠키 기반 변경 요청에는 CSRF 보호를 유지합니다. 로컬 예시는 현재 SQLite 기본값, 운영은 DATABASE_URL로 환경을 구분하고 운영 DB 자격값을 저장소에 올리지 않습니다.
+
+주요 호출은 work 라우터 → services의 require_project·require_task·new_task·complete_task → repositories의 project·task·save입니다. 실제 검증은 로그인·생성·완료·재조회·로그아웃과 다른 사용자 차단을 tests/test_http.py에서 실행합니다.

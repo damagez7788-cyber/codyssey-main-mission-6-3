@@ -56,7 +56,10 @@ class HttpTests(unittest.TestCase):
     def token(self,path='/login'):
         status,body,_=self.request(path);self.assertEqual(status,200);return re.search(r'name="csrf" value="([^"]+)"',body).group(1)
     def test_auth_ownership_crud_and_persistence(self):
-        self.assertEqual(self.request('/projects')[0],303)
+        status, _, headers = self.request('/projects')
+        self.assertEqual(status, 303)
+        self.assertEqual(headers['Location'], '/login?required=1')
+        self.assertIn('로그인이 필요하거나 세션이 만료되었습니다', self.request(headers['Location'])[1])
         token=self.token();self.assertEqual(self.request('/login',{'username':'jun_demo','password':'wrong','csrf':token})[0],400)
         self.assertEqual(self.request('/login',{'username':'jun_demo','password':'Learn-2026-demo!','csrf':token})[0],303)
         status,body,_=self.request('/projects');self.assertEqual(status,200);token=re.search(r'name="csrf" type="hidden" value="([^"]+)"',body).group(1)

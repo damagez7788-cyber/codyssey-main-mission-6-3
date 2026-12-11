@@ -7,7 +7,9 @@ from ..auth.security import authenticate,new_session,digest
 from ..models import LoginSession
 router=APIRouter()
 @router.get('/login')
-def login_form(request:Request):return page(request,'login.html')
+def login_form(request: Request, required: bool = False):
+    notice = '로그인이 필요하거나 세션이 만료되었습니다. 다시 로그인해주세요.' if required else None
+    return page(request, 'login.html', {'notice': notice})
 @router.post('/login')
 def login(request:Request,username:str=Form(''),password:str=Form(''),csrf:str=Form(''),db=Depends(get_db)):
     csrf_check(request,csrf)
