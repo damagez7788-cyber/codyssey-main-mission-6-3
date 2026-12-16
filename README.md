@@ -3,6 +3,34 @@
 강준권 · 코디세이 본과정 6-3.
 6-2의 FastAPI SSR·Jinja·계층 분리·폼/303·SQLite ORM 구조를 바탕으로 인증과 1:N 관계를 추가한 별도 프로젝트입니다. 6-2의 DB 파일이나 기존 노트를 변환·삭제하지 않습니다.
 
+## 과제 목표와 확인 위치
+
+아래는 과제에서 연습하는 내용을 구현과 실행 기록에 연결한 설명입니다. 각 항목 끝에서 평가자에게 보여줄 자료를 바로 열 수 있습니다.
+
+### 1. 로그인과 세션의 역할 이해하기
+
+로그인하면 서버는 세션을 만들어 누구의 요청인지 기억하고, 브라우저는 다음 요청에 쿠키를 보냅니다. 로그아웃하면 서버의 세션을 삭제합니다.
+
+**평가자에게 보여줄 곳**
+
+로그인과 로그아웃 뒤 보호 주소에서 보이는 차이를 보여줍니다. [로그인 코드](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/routers/auth.py) · [세션·비밀번호 확인](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/auth/security.py) · [HTTP 검사](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/evidence/tests.txt#L1-L8)
+
+### 2. 회원·프로젝트·작업을 연결하기
+
+회원 한 명은 프로젝트를 여러 개 가질 수 있고 프로젝트에는 작업을 여러 개 넣을 수 있습니다. 각 프로젝트가 어느 회원 것인지, 각 작업이 어느 프로젝트에 속하는지 번호로 연결합니다.
+
+**평가자에게 보여줄 곳**
+
+회원의 프로젝트를 열고 작업을 등록해 목록에 나타나는 과정을 보여줍니다. [관계 모델](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/models.py) · [작업 화면 경로](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/routers/work.py)
+
+### 3. 내 자료만 열고 작업 상태를 저장하기
+
+로그인은 사용자가 누구인지 확인하는 단계이고, 소유권 확인은 그 자료를 열거나 바꿀 수 있는지 판단하는 단계입니다. 작업을 완료하면 화면과 DB에 완료 상태가 반영됩니다.
+
+**평가자에게 보여줄 곳**
+
+다른 계정의 접근 차단, 내 작업의 완료, 재시작 후 보존을 확인한 기록을 보여줍니다. [소유권·상태 처리](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/services/work.py) · [다른 계정 차단 확인](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/tests/test_http.py#L65-L71) · [저장 재확인](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/tests/test_http.py#L83-L85)
+
 ## 설치·실행
 
 ```sh
