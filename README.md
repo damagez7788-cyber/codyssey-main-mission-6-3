@@ -5,31 +5,81 @@
 
 ## 과제 목표와 확인 위치
 
-아래는 과제에서 연습하는 내용을 구현과 실행 기록에 연결한 설명입니다. 각 항목 끝에서 평가자에게 보여줄 자료를 바로 열 수 있습니다.
+로그인한 회원이 자신의 프로젝트에 작업을 등록하고 완료하는 서비스입니다. 같은 작업 주소라도 로그아웃한 사람, 다른 회원, 소유자가 열었을 때 결과가 어떻게 달라지는지 살펴봅니다.
 
-### 1. 로그인과 세션의 역할 이해하기
+### 1. 로그인 확인과 작업 권한 확인을 나눈 이유
 
-로그인하면 서버는 세션을 만들어 누구의 요청인지 기억하고, 브라우저는 다음 요청에 쿠키를 보냅니다. 로그아웃하면 서버의 세션을 삭제합니다.
+**인증**은 누가 접속했는지 확인하는 일이고, **인가**는 그 사람이 이 작업을 열거나 바꿔도 되는지 확인하는 일입니다. 보호할 주소에 `Depends(current_user)`를 지정했습니다. FastAPI가 요청을 처리하기 전에 로그인한 회원을 찾아 함수에 전달합니다.
 
-**평가자에게 보여줄 곳**
+**구현 내용 및 확인 방법**
 
-로그인과 로그아웃 뒤 보호 주소에서 보이는 차이를 보여줍니다. [로그인 코드](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/routers/auth.py) · [세션·비밀번호 확인](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/auth/security.py) · [HTTP 검사](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/evidence/tests.txt#L1-L8)
+작업 상세 화면에서는 `require_task`가 작업이 속한 프로젝트의 소유자 번호와 로그인한 회원 번호를 비교합니다. 다른 회원이면 로그인에 성공했더라도 작업 내용을 보여주지 않고 없는 작업과 같은 404 응답을 보냅니다.
 
-### 2. 회원·프로젝트·작업을 연결하기
+**관련 소스코드**
 
-회원 한 명은 프로젝트를 여러 개 가질 수 있고 프로젝트에는 작업을 여러 개 넣을 수 있습니다. 각 프로젝트가 어느 회원 것인지, 각 작업이 어느 프로젝트에 속하는지 번호로 연결합니다.
+- [회원 확인 · `app/auth/security.py` 22~26줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/auth/security.py#L22-L26)
+- [상세 요청의 Depends · `app/routers/work.py` 27~28줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/routers/work.py#L27-L28)
+- [소유자 비교 · `app/services/work.py` 6~13줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/services/work.py#L6-L13)
+- [다른 계정으로 접근하는 시험 · `tests/test_http.py` 80~83줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/tests/test_http.py#L80-L83)
 
-**평가자에게 보여줄 곳**
+### 2. 로그인하지 않으면 로그인 화면으로 이동하는 과정
 
-회원의 프로젝트를 열고 작업을 등록해 목록에 나타나는 과정을 보여줍니다. [관계 모델](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/models.py) · [작업 화면 경로](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/routers/work.py)
+서버가 로그인 상태를 기억하는 기록을 **세션**이라고 합니다. 브라우저가 쿠키로 보낸 값을 이용해 서버에서 유효한 세션을 찾습니다. 기록이 없거나 시간이 지났으면 회원을 확인할 수 없으므로 개인 프로젝트를 보여주기 전에 처리를 중단합니다.
 
-### 3. 내 자료만 열고 작업 상태를 저장하기
+**구현 내용 및 확인 방법**
 
-로그인은 사용자가 누구인지 확인하는 단계이고, 소유권 확인은 그 자료를 열거나 바꿀 수 있는지 판단하는 단계입니다. 작업을 완료하면 화면과 DB에 완료 상태가 반영됩니다.
+로그아웃한 상태에서 `/projects`를 열면 `current_user`가 401 오류를 발생시킵니다. 공통 오류 처리 함수가 이를 받아 브라우저에 303 응답을 보내고, `/login?required=1`에서 다시 로그인하라는 안내가 나타납니다.
 
-**평가자에게 보여줄 곳**
+**관련 소스코드**
 
-다른 계정의 접근 차단, 내 작업의 완료, 재시작 후 보존을 확인한 기록을 보여줍니다. [소유권·상태 처리](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/services/work.py) · [다른 계정 차단 확인](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/tests/test_http.py#L65-L71) · [저장 재확인](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/tests/test_http.py#L83-L85)
+- [세션 검사 · `app/auth/security.py` 22~26줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/auth/security.py#L22-L26)
+- [로그인 주소로 이동 · `app/main.py` 16~21줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/main.py#L16-L21)
+- [로그인 안내 · `app/routers/auth.py` 9~12줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/routers/auth.py#L9-L12)
+- [로그인 전 요청 검사 · `tests/test_http.py` 58~62줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/tests/test_http.py#L58-L62)
+
+### 3. 회원과 프로젝트, 작업을 객체로 연결한 방법
+
+회원 한 명은 프로젝트를 여러 개 만들 수 있고, 한 프로젝트에는 작업이 여러 개 들어갑니다. 데이터베이스에는 소유자 번호와 프로젝트 번호로 관계를 기록하고, SQLAlchemy의 `relationship`을 이용해 파이썬에서도 서로 연결된 항목을 따라갈 수 있게 했습니다.
+
+**구현 내용 및 확인 방법**
+
+회원의 `user.projects`에는 프로젝트 목록이, 프로젝트의 `project.tasks`에는 작업 목록이 들어 있습니다. 반대로 작업 하나에서 `task.project.owner_id`를 읽으면 해당 프로젝트의 소유자를 알 수 있어 작업 접근 권한을 확인할 때 사용합니다.
+
+**관련 소스코드**
+
+- [회원과 프로젝트 · `app/models.py` 6~20줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/models.py#L6-L20)
+- [작업과 프로젝트 · `app/models.py` 21~29줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/models.py#L21-L29)
+- [관계를 따라 소유자 확인 · `app/services/work.py` 10~13줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/services/work.py#L10-L13)
+
+### 4. 작업 내용 수정과 완료 처리를 구분한 이유
+
+작업 제목의 오타를 고쳤다고 업무가 끝나는 것은 아닙니다. 그래서 새 작업은 진행 중(`in_progress`)으로 시작하고, 일반 수정에서는 제목과 내용만 바꾸도록 했습니다. 완료 버튼을 눌렀을 때 소유자를 확인하고 상태를 완료(`done`)로 바꾸는 규칙은 서비스의 `complete_task`에 모았습니다.
+
+**구현 내용 및 확인 방법**
+
+완료 버튼을 누르면 서버가 요청을 확인하고 완료 처리를 호출합니다. 화면에 완료 표시가 나타나는지 확인하고, 테스트에서는 데이터베이스의 상태도 `done`으로 바뀌었는지 함께 확인합니다.
+
+**관련 소스코드**
+
+- [등록·수정·완료 규칙 · `app/services/work.py` 15~24줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/services/work.py#L15-L24)
+- [완료 요청 · `app/routers/work.py` 37~39줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/routers/work.py#L37-L39)
+- [화면과 저장값 비교 · `tests/test_http.py` 66~70줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/tests/test_http.py#L66-L70)
+
+### 5. 로그인부터 작업 완료 화면까지 이어지는 흐름
+
+사용자는 로그인한 뒤 내 프로젝트를 만들고, 그 안에 작업을 등록하고, 상세 화면에서 완료를 누릅니다. 서버에서는 로그인할 때 세션을 만들고 이후 요청마다 회원을 확인합니다. 서비스가 소유권과 입력값을 검사하면 저장소가 변경을 저장하고, 브라우저가 상세 주소를 다시 열어 최신 상태를 보여줍니다.
+
+**구현 내용 및 확인 방법**
+
+브라우저 기록에서 프로젝트 생성부터 완료 표시까지 순서대로 봅니다. 코드에서는 로그인 후 `/projects`로 이동하는 부분, 새 작업 번호로 상세 주소를 만드는 부분, 완료 후 같은 주소를 다시 여는 부분을 따라가면 됩니다.
+
+**관련 소스코드**
+
+- [로그인과 세션 발급 · `app/routers/auth.py` 13~25줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/routers/auth.py#L13-L25)
+- [프로젝트와 작업 등록 · `app/routers/work.py` 11~28줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/routers/work.py#L11-L28)
+- [저장소의 처리 · `app/repositories/work.py` 3~7줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/app/repositories/work.py#L3-L7)
+- [실제 화면 확인 기록 · `evidence/browser-checks.md` 3~4줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/evidence/browser-checks.md?plain=1#L3-L4)
+- [로그인과 권한 검사 기록 · `evidence/tests.txt` 1~8줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-3/blob/main/evidence/tests.txt#L1-L8)
 
 ## 설치·실행
 
